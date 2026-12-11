@@ -20,8 +20,8 @@ info:
     | ------- | -----
     |-------------------------------------------------------------------------------------------------------|
 
-    | 1.1.0 | 01/15/2026 | 📲 Initial OpenAPI documentation for the SMS API v1.1
-    (migrated from PDF documentation).             |
+    | 1.1.0 | 01/15/2026 | 🆕 New features:<br>• Initial OpenAPI documentation
+    for the SMS API v1.1 (migrated from PDF documentation). |
 servers:
   - url: https://api.smsbox.pro
 tags:

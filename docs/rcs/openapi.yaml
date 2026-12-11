@@ -20,19 +20,18 @@ info:
     | ------- | -----
     |---------------------------------------------------------------------------------------------------------------------------|
 
-    | 2.3.0 | 11/12/2026 | 🗑️ The ``revoke`` and ``add-testers`` resources have
-    been removed.                                                       |
+    | 2.3.0 | 11/12/2026 | 🗑️ Removed:<br>• ``revoke`` and ``add-testers``
+    resources. |
 
-    | 2.2.0 | 05/16/2025 | 📶 The list of IP addresses sending the webhook is
-    now available in the webhook section description.                     
-    |                                 
+    | 2.2.0 | 05/16/2025 | 🆕 New features:<br>• IP addresses sending the
+    webhook are listed in the webhook section description. |
 
-    | 2.1.0 | 01/24/2025 | ⚓ Change syntax for ``recipients`` parameter, add the
-    ``validity`` parameter and ``webhook`` documentation for RCS API. |
+    | 2.1.0 | 01/24/2025 | 🆕 New features:<br>• ``validity`` parameter.<br>•
+    ``webhook`` documentation.<br>🔄 Changes:<br>• New syntax for the
+    ``recipients`` parameter. |
 
-    | 2.0.0 | 10/22/2024 | 📲 Add the SMSBOX Documentation for the ``RCS``
-    product.                                                                 
-    |                                 
+    | 2.0.0 | 10/22/2024 | 🆕 New features:<br>• Initial RCS API documentation.
+    |
 servers:
   - url: https://api.rcsbox.net
 tags:

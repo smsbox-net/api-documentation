@@ -20,11 +20,12 @@ info:
     | ------- | -----
     |-------------------------------------------------------------------------------------------------------|
 
-    | 1.1.0 | 12/11/2026 | Added sub-account deletion and API key generation on
-    creation; detailed error causes; credit amounts accept decimals. |
+    | 1.1.0 | 12/11/2026 | 🆕 New features:<br>• Sub-account deletion.<br>• API
+    key generation on sub-account creation.<br>• Detailed error causes.<br>🔄
+    Changes:<br>• Credit amounts accept decimals. |
 
-    | 1.0.0 | 01/15/2026 | Initial Account API documentation (Credits and Users
-    management).             |
+    | 1.0.0 | 01/15/2026 | 🆕 New features:<br>• Initial Account API
+    documentation (Credits and Users management). |
 servers:
   - url: https://api.smsbox.pro
 tags:

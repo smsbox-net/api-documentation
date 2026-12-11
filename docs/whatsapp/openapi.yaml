@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SMSBOX - WhatsApp API Documentation
-  version: 2.4.0
+  version: 2.5.0
   contact:
     url: https://www.smsbox.net
   x-logo:
@@ -20,26 +20,35 @@ info:
     | ------- | -----
     |---------------------------------------------------------------------------------------------------------------------------|
 
-    | 2.4.0 | 07/03/2026 | 🆕 BSUID support: ``from_user_id`` added to inbound
-    webhooks to identify contacts when the phone number is unavailable (sending
-    to a BSUID is not supported). 🛠️ Fix: ``filename`` is now optional and
-    limited to the ``document`` media (removed from ``audio``, ``image``,
-    ``video``). Sticker sending removed. |
+    | 2.5.0 | 12/11/2026 | 🆕 New features:<br>• BSUID can now be used as a
+    recipient (except for authentication templates, which still require a phone
+    number).<br>• New ``Send Marketing message`` endpoint in the ``Template``
+    resource to send marketing templates through Meta's Marketing Messages Lite
+    API, with ``product_policy`` set to ``STRICT`` by default.<br>• This
+    endpoint becomes mandatory for marketing templates: Meta ends marketing on
+    the Cloud API on 04/13/2027 for new accounts and on 10/13/2027 for all
+    accounts. |
 
-    | 2.3.0 | 05/16/2025 | 🆕 New Templates List resource and ``Error Incoming``
-    webhook added. You can now view IPs sending webhooks in the webhook
-    section.     |
+    | 2.4.0 | 07/03/2026 | 🆕 New features:<br>• BSUID support: ``from_user_id``
+    added to inbound webhooks to identify contacts when the phone number is
+    unavailable (sending to a BSUID is not supported).<br>🛠️ Fixes:<br>•
+    ``filename`` is now optional and limited to the ``document`` media (removed
+    from ``audio``, ``image``, ``video``).<br>🗑️ Removed:<br>• Sticker sending.
+    |
 
-    | 2.2.0 | 01/31/2025 | 📌 Add ``reference`` and ``recipients`` attributes in
-    the response of the ``message`` resource and add URL versioning
-    (``waba/1.1/json``) |
+    | 2.3.0 | 05/16/2025 | 🆕 New features:<br>• New Templates List resource and
+    ``Error Incoming`` webhook.<br>• IPs sending webhooks are listed in the
+    webhook section. |
 
-    | 2.1.0 | 10/03/2024 | 👩🏻‍💻 Add interactive list and interactive button
-    group for Whatsapp
-    API.                                                                |
+    | 2.2.0 | 01/31/2025 | 🆕 New features:<br>• ``reference`` and
+    ``recipients`` attributes in the response of the ``message`` resource.<br>•
+    URL versioning (``waba/1.1/json``). |
 
-    | 2.0.0 | 06/28/2024 | 📞 Start of the SMSBOX Documentation on github with
-    our ``Whatsapp API documentation``.                                  |
+    | 2.1.0 | 10/03/2024 | 🆕 New features:<br>• Interactive list and
+    interactive button messages. |
+
+    | 2.0.0 | 06/28/2024 | 🆕 New features:<br>• Initial WhatsApp API
+    documentation. |
 servers:
   - url: https://api.wababox.net
 tags:
@@ -53,7 +62,17 @@ tags:
     description: Send interactive messages with buttons or lists for user engagement.
   - name: whatsapp-templates-messages
     x-displayName: Template
-    description: Manage and send pre-approved message templates.
+    description: >
+      Manage and send pre-approved message templates.
+
+
+      **Marketing templates must be sent through the ``Send Marketing message``
+      endpoint**, which relies on
+
+      Meta's Marketing Messages Lite API (MM Lite). Meta is phasing out
+      marketing messages on the Cloud API:
+       - **April 13, 2027**: accounts created from this date can no longer send marketing templates through the Cloud API.
+       - **October 13, 2027**: marketing templates are no longer accepted on the Cloud API for any account. Marketing templates sent through the ``message`` endpoint will return an error.
   - name: whatsapp-event-messages
     x-displayName: Event
     description: Send read receipts and typing indicators.
@@ -107,19 +126,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/Recipients'
                 contentMessage:
                   $ref: '#/components/schemas/Text'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -278,19 +290,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/Recipients'
                 contentMessage:
                   $ref: '#/components/schemas/Audio'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -497,19 +502,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/Recipients'
                 contentMessage:
                   $ref: '#/components/schemas/Document'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -716,19 +714,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/Recipients'
                 contentMessage:
                   $ref: '#/components/schemas/Image'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -935,19 +926,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/Recipients'
                 contentMessage:
                   $ref: '#/components/schemas/Video'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -1154,19 +1138,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/Recipients'
                 contentMessage:
                   $ref: '#/components/schemas/Location'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -1385,19 +1362,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/Recipients'
                 contentMessage:
                   $ref: '#/components/schemas/ReplyText'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -1616,19 +1586,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/Recipients'
                 contentMessage:
                   $ref: '#/components/schemas/ReplyReaction'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -1820,7 +1783,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InteractiveButtonContentMessage'
+              type: object
+              properties:
+                recipients:
+                  $ref: '#/components/schemas/Recipients'
+                contentMessage:
+                  $ref: '#/components/schemas/InteractiveButtonContentMessage'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -2144,7 +2115,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InteractiveListContentMessage'
+              type: object
+              properties:
+                recipients:
+                  $ref: '#/components/schemas/Recipients'
+                contentMessage:
+                  $ref: '#/components/schemas/InteractiveListContentMessage'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -2582,19 +2561,12 @@ paths:
               type: object
               properties:
                 recipients:
-                  type: array
-                  description: >-
-                    Recipients' phone numbers in international format.
-                    Business-Scoped User IDs (BSUID) are not accepted as
-                    recipients yet: a contact whose phone number is unavailable
-                    cannot be messaged.
-                  items:
-                    type: string
-                  maxItems: 5000
-                  example:
-                    - +336XXXXXXXX
+                  $ref: '#/components/schemas/PhoneRecipients'
                 contentMessage:
                   $ref: '#/components/schemas/OTPTemplateMessage'
+              required:
+                - recipients
+                - contentMessage
       responses:
         '202':
           description: Request successfully queued.
@@ -2808,6 +2780,250 @@ paths:
                 ]
             ];
 
+
+
+            $ch = curl_init($url);
+
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+
+            curl_setopt($ch, CURLOPT_POST, 1);
+
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+
+            $response = curl_exec($ch);
+
+            curl_close($ch);
+
+
+            echo $response;
+  /waba/1.1/json/{wabaId}/mmlite/{phoneID}:
+    post:
+      operationId: sendMmLiteTemplateMessage
+      tags:
+        - whatsapp-templates-messages
+      security:
+        - ApiKey: []
+      summary: Send Marketing message
+      description: >-
+        Send a marketing template through Meta's Marketing Messages Lite API (MM
+        Lite). Only marketing template messages are accepted. This endpoint is
+        mandatory for all marketing templates: Meta ends marketing messages on
+        the Cloud API on April 13, 2027 for accounts created from that date, and
+        on October 13, 2027 for all accounts.
+      parameters:
+        - name: wabaId
+          in: path
+          description: WhatsApp Business Agent ID
+          required: true
+          schema:
+            type: string
+        - name: phoneID
+          in: path
+          description: WhatsApp Business Agent's Phone Number ID
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recipients:
+                  $ref: '#/components/schemas/Recipients'
+                contentMessage:
+                  $ref: '#/components/schemas/MarketingTemplateMessage'
+              required:
+                - recipients
+                - contentMessage
+      responses:
+        '202':
+          description: Request successfully queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageContentResponse202'
+        '400':
+          description: Wrong query syntax or missing mandatory field.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageContentResponse400'
+        '402':
+          description: Insufficient balance to process the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageContentResponse402'
+        '403':
+          description: Access to the requested resource has been denied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageContentResponse403'
+        '404':
+          description: >-
+            The requested resource was not found, or the template name or
+            language does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageContentResponse404Template'
+        '405':
+          description: The requested method is not supported for the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageContentResponse405'
+        '413':
+          description: The request payload exceeds the maximum allowed size.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageContentResponse413'
+        '503':
+          description: Service temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageContentResponse503'
+      x-codeSamples:
+        - lang: cURL
+          source: "curl --request POST \\\n\t--url https://api.wababox.net/waba/1.1/json/<WABAID>/mmlite/<PHONEID> \\\n\t--header 'Authorization: App <APIKEY>' \\\n\t--header 'Content-Type: application/json' \\\n\t--data '{\n\t\"recipients\": [\n\t\t\"+336XXXXXXXX\"\n\t],\n\t\"contentMessage\": {\n\t\t\"type\": \"template\",\n\t\t\"template\": {\n\t\t\t\"name\": \"summer_sale\",\n\t\t\t\"language\": {\n\t\t\t\t\"code\": \"fr\"\n\t\t\t},\n\t\t\t\"components\": [\n\t\t\t\t{\n\t\t\t\t\t\"type\": \"body\",\n\t\t\t\t\t\"parameters\": [\n\t\t\t\t\t\t{\n\t\t\t\t\t\t\t\"type\": \"text\",\n\t\t\t\t\t\t\t\"text\": \"John\"\n\t\t\t\t\t\t}\n\t\t\t\t\t]\n\t\t\t\t}\n\t\t\t]\n\t\t},\n\t\t\"product_policy\": \"STRICT\"\n\t}\n}'\n"
+        - lang: Python
+          source: >
+            import requests
+
+            import json
+
+
+            url =
+            'https://api.wababox.net/waba/1.1/json/<WABAID>/mmlite/<PHONEID>'
+
+            headers = {
+                'Authorization': 'App <APIKEY>',
+                'Content-Type': 'application/json'
+            }
+
+            data = {
+                "recipients": ["+336XXXXXXXX"],
+                "contentMessage": {
+                    "type": "template",
+                    "template": {
+                        "name": "summer_sale",
+                        "language": {
+                            "code": "fr"
+                        },
+                        "components": [
+                            {
+                                "type": "body",
+                                "parameters": [
+                                    {
+                                        "type": "text",
+                                        "text": "John"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "product_policy": "STRICT"
+                }
+            }
+
+
+            response = requests.post(url, headers=headers,
+            data=json.dumps(data))
+
+
+            print(response.status_code)
+
+            print(response.json())
+        - lang: JavaScript
+          source: >
+            const url =
+            'https://api.wababox.net/waba/1.1/json/<WABAID>/mmlite/<PHONEID>';
+
+            const headers = {
+                'Authorization': 'App <APIKEY>',
+                'Content-Type': 'application/json'
+            };
+
+            const data = {
+                recipients: ["+336XXXXXXXX"],
+                contentMessage: {
+                    type: "template",
+                    template: {
+                        name: "summer_sale",
+                        language: {
+                            code: "fr"
+                        },
+                        components: [
+                            {
+                                type: "body",
+                                parameters: [
+                                    {
+                                        type: "text",
+                                        text: "John"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    product_policy: "STRICT"
+                }
+            };
+
+
+            fetch(url, {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify(data)
+            })
+                .then(response => response.json())
+                .then(data => console.log(data))
+                .catch(error => console.error('Error:', error));
+        - lang: PHP
+          source: >
+            <?php
+
+
+            $url =
+            'https://api.wababox.net/waba/1.1/json/<WABAID>/mmlite/<PHONEID>';
+
+            $headers = [
+                'Authorization: App <APIKEY>',
+                'Content-Type: application/json'
+            ];
+
+
+            $data = [
+                "recipients" => ["+336XXXXXXXX"],
+                "contentMessage" => [
+                    "type" => "template",
+                    "template" => [
+                        "name" => "summer_sale",
+                        "language" => [
+                            "code" => "fr"
+                        ],
+                        "components" => [
+                            [
+                                "type" => "body",
+                                "parameters" => [
+                                    [
+                                        "type" => "text",
+                                        "text" => "John"
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    "product_policy" => "STRICT"
+                ]
+            ];
 
 
             $ch = curl_init($url);
@@ -3316,6 +3532,19 @@ components:
       description: |
         Example: `Authorization: App YOUR_API_KEY`
   schemas:
+    Recipients:
+      type: array
+      description: >-
+        Recipients, each given either as a phone number in international format
+        or as a Business-Scoped User ID (BSUID) received in webhooks
+        (`from_user_id`, `recipient_user_id`). A BSUID lets you message a
+        contact whose phone number is unavailable.
+      items:
+        type: string
+      maxItems: 5000
+      example:
+        - +336XXXXXXXX
+        - FR.XXXXXXXXXXXXXXX
     Text:
       type: object
       properties:
@@ -3868,6 +4097,16 @@ components:
               id:
                 type: string
                 example: xxxxxxxxxxxxxxxx
+    PhoneRecipients:
+      type: array
+      description: >-
+        Recipients' phone numbers in international format. Authentication
+        templates cannot be sent to a Business-Scoped User ID (BSUID).
+      items:
+        type: string
+      maxItems: 5000
+      example:
+        - +336XXXXXXXX
     OTPTemplateMessage:
       type: object
       properties:
@@ -3949,6 +4188,118 @@ components:
               parameters:
                 - type: text
                   text: '123456'
+    MarketingTemplateMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - template
+        template:
+          type: object
+          properties:
+            name:
+              type: string
+              description: Name of an approved template.
+              example: summer_sale
+            language:
+              type: object
+              properties:
+                code:
+                  type: string
+                  example: fr
+              required:
+                - code
+            components:
+              type: array
+              description: >-
+                Values of the template variables, following the [WhatsApp
+                template components
+                format](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates).
+                Required only if the template contains variables.
+              items:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    enum:
+                      - header
+                      - body
+                      - button
+                  sub_type:
+                    type: string
+                    description: Button type. Required when ``type`` is ``button``.
+                    example: url
+                  index:
+                    type: string
+                    description: >-
+                      Button position, starting at 0. Required when ``type`` is
+                      ``button``.
+                    example: '0'
+                  parameters:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          example: text
+                        text:
+                          type: string
+                          example: John
+                      required:
+                        - type
+                required:
+                  - type
+                  - parameters
+          required:
+            - name
+            - language
+        product_policy:
+          type: string
+          enum:
+            - STRICT
+            - CLOUD_API_FALLBACK
+          default: STRICT
+          description: >
+
+            * `STRICT` - The message is only delivered through the Marketing
+            Messages Lite API. Applied when the attribute is not provided.
+
+            * `CLOUD_API_FALLBACK` - The message falls back to the Cloud API
+            when it cannot be delivered through the Marketing Messages Lite API.
+            Not available for accounts created from April 13, 2027, and for any
+            account from October 13, 2027.
+      required:
+        - type
+        - template
+      example:
+        type: template
+        template:
+          name: summer_sale
+          language:
+            code: fr
+          components:
+            - type: body
+              parameters:
+                - type: text
+                  text: John
+        product_policy: STRICT
+    MessageContentResponse404Template:
+      type: object
+      properties:
+        response:
+          type: object
+          properties:
+            response_code:
+              type: string
+              example: '404'
+            response_desc:
+              type: string
+              example: The requested resource was not found.
+        error:
+          type: string
+          example: template name or language not found
     ReadEventMessage:
       type: object
       properties:
@@ -3978,8 +4329,7 @@ components:
                 enabled a WhatsApp profile name, no interaction (message or
                 call) occurred in the last 30 days, and the contact is not in
                 your contact book. In that case, use `from_user_id` to identify
-                the contact. Note: replying still requires a phone number;
-                sending to a BSUID is not yet supported.
+                and reply to the contact.
               example: 33XXXXXXXXX
             from_user_id:
               type: string
@@ -3990,8 +4340,8 @@ components:
                 number: the same user has a different BSUID in each portfolio,
                 and it is regenerated if the user changes their phone number.
                 Lets you identify the contact even when the phone number
-                (`from`) is not provided. Note: it cannot yet be used as a
-                recipient for sending.
+                (`from`) is not provided, and can be used as a recipient for
+                sending, except for authentication templates.
               example: FR.XXXXXXXXXXXXXXX
             id:
               type: string
@@ -4057,8 +4407,7 @@ components:
                 enabled a WhatsApp profile name, no interaction (message or
                 call) occurred in the last 30 days, and the contact is not in
                 your contact book. In that case, use `from_user_id` to identify
-                the contact. Note: replying still requires a phone number;
-                sending to a BSUID is not yet supported.
+                and reply to the contact.
               example: 33XXXXXXXXX
             from_user_id:
               type: string
@@ -4069,8 +4418,8 @@ components:
                 number: the same user has a different BSUID in each portfolio,
                 and it is regenerated if the user changes their phone number.
                 Lets you identify the contact even when the phone number
-                (`from`) is not provided. Note: it cannot yet be used as a
-                recipient for sending.
+                (`from`) is not provided, and can be used as a recipient for
+                sending, except for authentication templates.
               example: FR.XXXXXXXXXXXXXXX
             id:
               type: string
@@ -4155,8 +4504,7 @@ components:
                 enabled a WhatsApp profile name, no interaction (message or
                 call) occurred in the last 30 days, and the contact is not in
                 your contact book. In that case, use `from_user_id` to identify
-                the contact. Note: replying still requires a phone number;
-                sending to a BSUID is not yet supported.
+                and reply to the contact.
               example: 33XXXXXXXXX
             from_user_id:
               type: string
@@ -4167,8 +4515,8 @@ components:
                 number: the same user has a different BSUID in each portfolio,
                 and it is regenerated if the user changes their phone number.
                 Lets you identify the contact even when the phone number
-                (`from`) is not provided. Note: it cannot yet be used as a
-                recipient for sending.
+                (`from`) is not provided, and can be used as a recipient for
+                sending, except for authentication templates.
               example: FR.XXXXXXXXXXXXXXX
             id:
               type: string
@@ -4244,8 +4592,7 @@ components:
                 enabled a WhatsApp profile name, no interaction (message or
                 call) occurred in the last 30 days, and the contact is not in
                 your contact book. In that case, use `from_user_id` to identify
-                the contact. Note: replying still requires a phone number;
-                sending to a BSUID is not yet supported.
+                and reply to the contact.
               example: 33XXXXXXXXX
             from_user_id:
               type: string
@@ -4256,8 +4603,8 @@ components:
                 number: the same user has a different BSUID in each portfolio,
                 and it is regenerated if the user changes their phone number.
                 Lets you identify the contact even when the phone number
-                (`from`) is not provided. Note: it cannot yet be used as a
-                recipient for sending.
+                (`from`) is not provided, and can be used as a recipient for
+                sending, except for authentication templates.
               example: FR.XXXXXXXXXXXXXXX
             id:
               type: string
@@ -4333,8 +4680,7 @@ components:
                 enabled a WhatsApp profile name, no interaction (message or
                 call) occurred in the last 30 days, and the contact is not in
                 your contact book. In that case, use `from_user_id` to identify
-                the contact. Note: replying still requires a phone number;
-                sending to a BSUID is not yet supported.
+                and reply to the contact.
               example: 33XXXXXXXXX
             from_user_id:
               type: string
@@ -4345,8 +4691,8 @@ components:
                 number: the same user has a different BSUID in each portfolio,
                 and it is regenerated if the user changes their phone number.
                 Lets you identify the contact even when the phone number
-                (`from`) is not provided. Note: it cannot yet be used as a
-                recipient for sending.
+                (`from`) is not provided, and can be used as a recipient for
+                sending, except for authentication templates.
               example: FR.XXXXXXXXXXXXXXX
             id:
               type: string
@@ -4418,8 +4764,7 @@ components:
                 enabled a WhatsApp profile name, no interaction (message or
                 call) occurred in the last 30 days, and the contact is not in
                 your contact book. In that case, use `from_user_id` to identify
-                the contact. Note: replying still requires a phone number;
-                sending to a BSUID is not yet supported.
+                and reply to the contact.
               example: 33XXXXXXXXX
             from_user_id:
               type: string
@@ -4430,8 +4775,8 @@ components:
                 number: the same user has a different BSUID in each portfolio,
                 and it is regenerated if the user changes their phone number.
                 Lets you identify the contact even when the phone number
-                (`from`) is not provided. Note: it cannot yet be used as a
-                recipient for sending.
+                (`from`) is not provided, and can be used as a recipient for
+                sending, except for authentication templates.
               example: FR.XXXXXXXXXXXXXXX
             id:
               type: string
@@ -4685,8 +5030,7 @@ components:
                 enabled a WhatsApp profile name, no interaction (message or
                 call) occurred in the last 30 days, and the contact is not in
                 your contact book. In that case, use `from_user_id` to identify
-                the contact. Note: replying still requires a phone number;
-                sending to a BSUID is not yet supported.
+                and reply to the contact.
               example: 33XXXXXXXXX
             from_user_id:
               type: string
@@ -4697,8 +5041,8 @@ components:
                 number: the same user has a different BSUID in each portfolio,
                 and it is regenerated if the user changes their phone number.
                 Lets you identify the contact even when the phone number
-                (`from`) is not provided. Note: it cannot yet be used as a
-                recipient for sending.
+                (`from`) is not provided, and can be used as a recipient for
+                sending, except for authentication templates.
               example: FR.XXXXXXXXXXXXXXX
             id:
               type: string
