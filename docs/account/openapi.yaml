@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SMSBOX - Account API Documentation
-  version: 1.0.0
+  version: 1.1.0
   contact:
     url: https://www.smsbox.net
   x-logo:
@@ -20,6 +20,9 @@ info:
     | ------- | -----
     |-------------------------------------------------------------------------------------------------------|
 
+    | 1.1.0 | 12/11/2026 | Added sub-account deletion and API key generation on
+    creation; detailed error causes; credit amounts accept decimals. |
+
     | 1.0.0 | 01/15/2026 | Initial Account API documentation (Credits and Users
     management).             |
 servers:
@@ -31,12 +34,17 @@ tags:
       Check your credit balance and manage credits for sub-accounts.
   - name: account-users
     x-displayName: Users
-    description: |
-      Create and manage sub-accounts.
+    description: >
+      Create and delete sub-accounts.
+
 
       **Limits:**
-      - Maximum 500 sub-accounts per main account
+
+      - Maximum 500 sub-accounts per main account by default. Contact our
+      support if you need more.
+
       - Username (pseudo): maximum 50 characters
+
       - Password (mdp): maximum 50 characters
 paths:
   /1.1/api.php?action=credit:
@@ -82,19 +90,19 @@ paths:
                 success:
                   summary: Credit balance
                   value: CREDIT 22
-                error:
-                  summary: Error
-                  value: ERREUR
+                decimal:
+                  summary: Credit balance with decimals
+                  value: CREDIT 22.5
       x-codeSamples:
         - lang: cURL
           source: |
-            curl -X POST "https://api.smsbox.pro/1.1/api.php?action=credit" \
+            curl -X GET "https://api.smsbox.pro/1.1/api.php?action=credit" \
               -H "Authorization: App YOUR_API_KEY"
         - lang: Python
           source: |
             import requests
 
-            response = requests.post(
+            response = requests.get(
                 "https://api.smsbox.pro/1.1/api.php",
                 params={"action": "credit"},
                 headers={"Authorization": "App YOUR_API_KEY"}
@@ -105,7 +113,7 @@ paths:
             const response = await fetch(
               "https://api.smsbox.pro/1.1/api.php?action=credit",
               {
-                method: "POST",
+                method: "GET",
                 headers: {
                   Authorization: "App YOUR_API_KEY",
                 },
@@ -121,8 +129,6 @@ paths:
             curl_setopt($ch, CURLOPT_URL,
             "https://api.smsbox.pro/1.1/api.php?action=credit");
 
-            curl_setopt($ch, CURLOPT_POST, true);
-
             curl_setopt($ch, CURLOPT_HTTPHEADER, ["Authorization: App
             YOUR_API_KEY"]);
 
@@ -133,7 +139,6 @@ paths:
             curl_close($ch);
 
             echo $response;
-  /1.1/api.php?action=credit&do=manage:
     post:
       operationId: manageSubAccountCredit
       tags:
@@ -145,11 +150,12 @@ paths:
         Add or remove credits from a sub-account.
 
 
-        Credits are transferred from your main account balance.
+        Credits are transferred between your main account balance and the
+        sub-account balance.
 
 
         **Usage:** Add ``action=credit`` as a query parameter to the endpoint
-        URL.
+        URL and send ``to`` and ``credit`` in the request body.
 
 
         ```
@@ -157,6 +163,23 @@ paths:
         POST /1.1/api.php?action=credit
 
         ```
+
+
+        If ``to`` is missing or ``credit`` is not numeric, no transfer is made
+        and the API returns your current balance (``CREDIT 22``).
+
+
+        **Conditions:**
+
+        - The target must be a direct sub-account of the calling account.
+
+        - The target must not have the "No-limit" option enabled.
+
+        - When adding credits, the amount cannot exceed your main account
+        balance.
+
+        - When removing credits, the amount cannot exceed the sub-account
+        balance.
 
 
         **No-limit option:** Sub-accounts can be configured to use the main
@@ -200,8 +223,17 @@ paths:
 
             <strong>Error response:</strong><br>
 
-            • <code>ERREUR</code> - Operation failed (invalid sub-account,
-            insufficient balance, or other error)
+            • <code>ERREUR</code> - Operation failed:<br>
+
+            &nbsp;&nbsp;- sub-account not found, not a direct sub-account, or
+            with the "No-limit" option enabled<br>
+
+            &nbsp;&nbsp;- insufficient main account balance<br>
+
+            &nbsp;&nbsp;- sub-account balance lower than the amount to
+            remove<br>
+
+            &nbsp;&nbsp;- balance update failed
 
             </div>
           content:
@@ -275,7 +307,7 @@ paths:
             curl_close($ch);
 
             echo $response;
-  /1.1/api.php?action=utilisateur:
+  /1.1/api.php?action=utilisateur&do=add:
     post:
       operationId: createSubAccount
       tags:
@@ -287,24 +319,38 @@ paths:
         Create a new sub-account under your main account.
 
 
-        **Usage:** Add ``action=utilisateur`` as a query parameter to the
+        Only a main account can create sub-accounts: a sub-account cannot create
+        its own sub-accounts.
+
+
+        The new sub-account inherits the default prefix and the timezone of the
+        main account. It cannot change its sender or its storage settings.
+
+
+        **Usage:** Add ``action=utilisateur&do=add`` as query parameters to the
         endpoint URL.
 
 
         ```
 
-        POST /1.1/api.php?action=utilisateur
+        POST /1.1/api.php?action=utilisateur&do=add
 
         ```
 
 
         **Limits:**
 
-        - Maximum 500 sub-accounts per main account
+        - Maximum 500 sub-accounts per main account by default. Contact our
+        support if you need more.
 
         - Username: maximum 50 characters
 
         - Password: maximum 50 characters
+
+
+        **API key:** Set ``apikey_gen=1`` to generate an API key for the new
+        sub-account. The key is returned in the response only once: store it
+        securely.
       parameters:
         - name: action
           in: query
@@ -315,6 +361,15 @@ paths:
               - utilisateur
           description: |
             Action identifier. Must be set to ``utilisateur``.
+        - name: do
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - add
+          description: |
+            Operation type. Must be set to ``add``.
       requestBody:
         required: true
         content:
@@ -333,7 +388,12 @@ paths:
 
             <strong>Success response:</strong><br>
 
-            • <code>OK</code> - Sub-account created successfully
+            • <code>OK</code> - Sub-account created successfully<br>
+
+            • <code>OK
+            pub-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</code>
+            - Sub-account created successfully, followed by its API key when
+            <code>apikey_gen=1</code>
 
             </div>
 
@@ -343,8 +403,178 @@ paths:
 
             <strong>Error response:</strong><br>
 
-            • <code>ERREUR</code> - Creation failed (duplicate username, limit
-            reached, or invalid parameters)
+            • <code>ERREUR</code> - Creation failed:<br>
+
+            &nbsp;&nbsp;- sub-account limit reached<br>
+
+            &nbsp;&nbsp;- invalid username or password format<br>
+
+            &nbsp;&nbsp;- username already used<br>
+
+            &nbsp;&nbsp;- calling account is itself a sub-account
+
+            </div>
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                success:
+                  summary: Success
+                  value: OK
+                success_with_apikey:
+                  summary: Success with API key
+                  value: >-
+                    OK
+                    pub-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+                error:
+                  summary: Error
+                  value: ERREUR
+      x-codeSamples:
+        - lang: cURL
+          source: >
+            curl -X POST
+            "https://api.smsbox.pro/1.1/api.php?action=utilisateur&do=add" \
+              -H "Authorization: App YOUR_API_KEY" \
+              -d "pseudo=subaccount1&mdp=SecurePassword123&nolimit=yes"
+        - lang: Python
+          source: |
+            import requests
+
+            response = requests.post(
+                "https://api.smsbox.pro/1.1/api.php",
+                params={"action": "utilisateur", "do": "add"},
+                headers={"Authorization": "App YOUR_API_KEY"},
+                data={
+                    "pseudo": "subaccount1",
+                    "mdp": "SecurePassword123",
+                    "nolimit": "yes"
+                }
+            )
+            print(response.text)
+        - lang: JavaScript
+          source: |
+            const response = await fetch(
+              "https://api.smsbox.pro/1.1/api.php?action=utilisateur&do=add",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: "App YOUR_API_KEY",
+                  "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: new URLSearchParams({
+                  pseudo: "subaccount1",
+                  mdp: "SecurePassword123",
+                  nolimit: "yes",
+                }),
+              }
+            );
+            console.log(await response.text());
+        - lang: PHP
+          source: >
+            <?php
+
+            $ch = curl_init();
+
+            curl_setopt($ch, CURLOPT_URL,
+            "https://api.smsbox.pro/1.1/api.php?action=utilisateur&do=add");
+
+            curl_setopt($ch, CURLOPT_POST, true);
+
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ["Authorization: App
+            YOUR_API_KEY"]);
+
+            curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
+                "pseudo" => "subaccount1",
+                "mdp" => "SecurePassword123",
+                "nolimit" => "yes"
+            ]));
+
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+            $response = curl_exec($ch);
+
+            curl_close($ch);
+
+            echo $response;
+  /1.1/api.php?action=utilisateur&do=del:
+    post:
+      operationId: deleteSubAccount
+      tags:
+        - account-users
+      security:
+        - ApiKey: []
+      summary: Delete sub-account
+      description: >
+        Delete one of your sub-accounts.
+
+
+        The remaining credit of the sub-account is transferred back to your main
+        account balance.
+
+
+        **Usage:** Add ``action=utilisateur&do=del`` as query parameters to the
+        endpoint URL.
+
+
+        ```
+
+        POST /1.1/api.php?action=utilisateur&do=del
+
+        ```
+      parameters:
+        - name: action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - utilisateur
+          description: |
+            Action identifier. Must be set to ``utilisateur``.
+        - name: do
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - del
+          description: |
+            Operation type. Must be set to ``del``.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeleteUser'
+      responses:
+        '200':
+          description: >
+            The API always returns HTTP 200. Check the response body for the
+            actual status.
+
+
+            <div style="background-color: #d4edda; border-left: 4px solid
+            #28a745; padding: 12px; margin: 10px 0;">
+
+            <strong>Success response:</strong><br>
+
+            • <code>OK</code> - Sub-account deleted successfully
+
+            </div>
+
+
+            <div style="background-color: #f8d7da; border-left: 4px solid
+            #dc3545; padding: 12px; margin: 10px 0; color: #721c24 !important;">
+
+            <strong>Error response:</strong><br>
+
+            • <code>ERREUR</code> - Deletion failed:<br>
+
+            &nbsp;&nbsp;- sub-account not found or not an active direct
+            sub-account<br>
+
+            &nbsp;&nbsp;- deletion failed
 
             </div>
           content:
@@ -361,30 +591,27 @@ paths:
       x-codeSamples:
         - lang: cURL
           source: >
-            curl -X POST "https://api.smsbox.pro/1.1/api.php?action=utilisateur"
-            \
+            curl -X POST
+            "https://api.smsbox.pro/1.1/api.php?action=utilisateur&do=del" \
               -H "Authorization: App YOUR_API_KEY" \
-              -d "do=add&pseudo=subaccount1&mdp=SecurePassword123&nolimit=yes"
+              -d "pseudo=subaccount1"
         - lang: Python
           source: |
             import requests
 
             response = requests.post(
                 "https://api.smsbox.pro/1.1/api.php",
-                params={"action": "utilisateur"},
+                params={"action": "utilisateur", "do": "del"},
                 headers={"Authorization": "App YOUR_API_KEY"},
                 data={
-                    "do": "add",
-                    "pseudo": "subaccount1",
-                    "mdp": "SecurePassword123",
-                    "nolimit": "yes"
+                    "pseudo": "subaccount1"
                 }
             )
             print(response.text)
         - lang: JavaScript
           source: |
             const response = await fetch(
-              "https://api.smsbox.pro/1.1/api.php?action=utilisateur",
+              "https://api.smsbox.pro/1.1/api.php?action=utilisateur&do=del",
               {
                 method: "POST",
                 headers: {
@@ -392,10 +619,7 @@ paths:
                   "Content-Type": "application/x-www-form-urlencoded",
                 },
                 body: new URLSearchParams({
-                  do: "add",
                   pseudo: "subaccount1",
-                  mdp: "SecurePassword123",
-                  nolimit: "yes",
                 }),
               }
             );
@@ -407,7 +631,7 @@ paths:
             $ch = curl_init();
 
             curl_setopt($ch, CURLOPT_URL,
-            "https://api.smsbox.pro/1.1/api.php?action=utilisateur");
+            "https://api.smsbox.pro/1.1/api.php?action=utilisateur&do=del");
 
             curl_setopt($ch, CURLOPT_POST, true);
 
@@ -415,10 +639,7 @@ paths:
             YOUR_API_KEY"]);
 
             curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
-                "do" => "add",
-                "pseudo" => "subaccount1",
-                "mdp" => "SecurePassword123",
-                "nolimit" => "yes"
+                "pseudo" => "subaccount1"
             ]));
 
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -446,9 +667,11 @@ components:
             Sub-account username to manage credits for.
           example: subaccount1
         credit:
-          type: integer
-          description: |
-            Number of SMS credits to add (positive) or remove (negative).
+          type: number
+          description: >
+            Amount of credits to add (positive) or remove (negative). Decimal
+            values are accepted.
+
 
             Credits are transferred from/to the main account balance.
           example: 100
@@ -458,13 +681,6 @@ components:
     CreateUser:
       type: object
       properties:
-        do:
-          type: string
-          enum:
-            - add
-          description: |
-            Operation type. Must be set to ``add`` to create a sub-account.
-          example: add
         pseudo:
           type: string
           maxLength: 50
@@ -486,17 +702,59 @@ components:
           enum:
             - 'yes'
             - 'no'
+          default: 'no'
           description: >
             Enable "No-limit" option.
 
 
             When set to ``yes``, the sub-account can use credits from the main
             account balance directly.
+
+
+            Case-sensitive: any value other than ``yes`` disables the option.
           example: 'yes'
+        nom:
+          type: string
+          description: |
+            Last name of the sub-account holder.
+          example: Doe
+        prenom:
+          type: string
+          description: |
+            First name of the sub-account holder.
+          example: John
+        apikey_gen:
+          type: integer
+          enum:
+            - 0
+            - 1
+          default: 0
+          description: >
+            Set to ``1`` to generate an API key for the new sub-account.
+
+
+            The key is appended to the response: ``OK
+            pub-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx``.
+          example: 1
+        apikey_desc:
+          type: string
+          description: >
+            Description of the generated API key. Used only with
+            ``apikey_gen=1``.
+          example: Sub-account key
       required:
-        - do
         - pseudo
         - mdp
+    DeleteUser:
+      type: object
+      properties:
+        pseudo:
+          type: string
+          description: |
+            Username of the sub-account to delete.
+          example: subaccount1
+      required:
+        - pseudo
 x-tagGroups:
   - name: Account
     tags:
